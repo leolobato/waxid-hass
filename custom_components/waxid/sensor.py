@@ -15,6 +15,7 @@ ICON_MAP = {
     "idle": "mdi:sleep",
     "listening": "mdi:ear-hearing",
     "playing": "mdi:music-circle",
+    "starting": "mdi:progress-clock",
 }
 
 
@@ -36,7 +37,7 @@ class WaxIDStatusSensor(
     _attr_has_entity_name = True
     _attr_name = "Status"
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = ["idle", "listening", "playing"]
+    _attr_options = ["idle", "listening", "playing", "starting"]
 
     def __init__(
         self, coordinator: WaxIDCoordinator, entry: ConfigEntry

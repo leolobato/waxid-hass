@@ -23,6 +23,7 @@ STATE_MAP = {
     "playing": MediaPlayerState.PLAYING,
     "listening": MediaPlayerState.IDLE,
     "idle": MediaPlayerState.STANDBY,
+    "starting": MediaPlayerState.STANDBY,
 }
 
 
