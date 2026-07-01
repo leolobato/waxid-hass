@@ -17,6 +17,7 @@ from .const import (
     CONF_LISTENER_URL,
     CONF_SERVER_URL,
     DOMAIN,
+    EVENT_TRACK_FINISHED,
     LISTENER_POLL_INTERVAL,
     RECONNECT_INTERVAL,
     SSE_HEARTBEAT_TIMEOUT,
@@ -91,6 +92,20 @@ class WaxIDCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """Push updated data to all entities."""
         self.async_set_updated_data(self._build_data())
 
+    def _fire_lifecycle_events(self, new: dict[str, Any]) -> None:
+        """Fire ``waxid_track_finished`` when the server reports a completed track.
+
+        The server sets a one-shot ``finished_track`` on the frame that reports a
+        track playing through to (essentially) its end — never on mid-track
+        pauses, needle lifts, lost detection, or failed matches. We simply relay
+        that payload, which already carries the track metadata plus
+        ``is_last_on_side``, ``tracks_on_side`` and ``sides`` so automations can
+        decide whether the record needs flipping.
+        """
+        finished = new.get("finished_track")
+        if finished:
+            self.hass.bus.async_fire(EVENT_TRACK_FINISHED, dict(finished))
+
     # --- SSE connection ---
 
     async def _sse_loop(self) -> None:
@@ -144,10 +159,13 @@ class WaxIDCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if line.startswith("data:"):
                     json_str = line[5:].strip()
                     try:
-                        self._now_playing = json.loads(json_str)
-                        self._push_update()
+                        new_data = json.loads(json_str)
                     except json.JSONDecodeError:
                         _LOGGER.warning("Failed to parse SSE data: %s", json_str)
+                        continue
+                    self._fire_lifecycle_events(new_data)
+                    self._now_playing = new_data
+                    self._push_update()
 
     # --- Listener polling ---
 

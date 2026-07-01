@@ -52,6 +52,35 @@ Available for automations via `state_attr()`:
 - `score` — match strength
 - `confidence` — match confidence ratio
 - `discogs_url` — Discogs release URL
+- `tracks_on_side` — number of tracks on the current vinyl side
+- `is_last_on_side` — `true` when the playing track is the last on its side
+
+## Events
+
+The integration fires a single event, `waxid_track_finished`, on the Home
+Assistant bus when a track **plays through to (essentially) its end** — so
+automations can react to the moment a track completes, with the finished track's
+metadata attached.
+
+It fires only on genuine completion. It does **not** fire when playback is paused
+or the needle is lifted mid-track, when a track is stopped before ~90% of its
+length, or when music was never confidently identified. This is determined by the
+server (which knows how far the track actually progressed), not guessed from a
+state change.
+
+Event data:
+
+| Field | Description |
+|-------|-------------|
+| `track`, `artist`, `album` | Finished track |
+| `album_id`, `track_id`, `track_number`, `year` | Identifiers |
+| `side`, `position` | Vinyl side and position |
+| `tracks_on_side` | Number of tracks on that side |
+| `is_last_on_side` | `true` when this was the last track on the side — flip the record |
+| `sides` | Per-side track counts for the release, e.g. `{"A": 5, "B": 4}` |
+
+> Requires a WaxID server v1.3 or newer (it reports the completion signal and
+> side metadata). Against older servers the event does not fire.
 
 ## Automation examples
 
@@ -70,6 +99,20 @@ automation:
           message: >
             {{ state_attr('media_player.waxid', 'media_artist') }} —
             {{ state_attr('media_player.waxid', 'media_title') }}
+
+# Notify when a record side finishes — go flip it
+  - alias: "WaxID flip the record"
+    trigger:
+      - platform: event
+        event_type: waxid_track_finished
+    condition:
+      - "{{ trigger.event.data.is_last_on_side }}"
+    action:
+      - service: notify.mobile_app
+        data:
+          title: "Side {{ trigger.event.data.side }} finished"
+          message: >
+            {{ trigger.event.data.album }} — flip the record 🔁
 ```
 
 ## Requirements

@@ -15,3 +15,6 @@ PLATFORMS = [Platform.MEDIA_PLAYER, Platform.SENSOR, Platform.SWITCH]
 RECONNECT_INTERVAL = 5  # seconds
 LISTENER_POLL_INTERVAL = 5  # seconds
 SSE_HEARTBEAT_TIMEOUT = 60  # seconds
+
+# Bus event fired for automations when a track finishes playing
+EVENT_TRACK_FINISHED = f"{DOMAIN}_track_finished"

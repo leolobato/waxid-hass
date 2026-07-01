@@ -115,7 +115,7 @@ class WaxIDMediaPlayer(
         """Return extra state attributes for automations."""
         data = self.coordinator.data
         attrs = {}
-        for key in ("side", "position", "track_number", "year", "score", "confidence", "discogs_url"):
+        for key in ("side", "position", "track_number", "year", "score", "confidence", "discogs_url", "tracks_on_side", "is_last_on_side", "sides"):
             val = data.get(key)
             if val is not None:
                 attrs[key] = val
